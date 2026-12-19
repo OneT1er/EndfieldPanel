@@ -1,0 +1,5 @@
+Version,Mode,Round,FirstGPUms,SecondFramems,ReleaseObservedMs,IdleCyclesDelta
+1.1.0,default,1,218,1019,1778,0
+1.1.0,default,2,192,1016,1022,0
+1.1.0,default,3,212,1005,1779,0
+1.1.0,compact,1,213,1029,1041,0

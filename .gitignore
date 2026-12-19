@@ -1,0 +1,9 @@
+/target/
+/.cargo/
+/tools/access.txt
+/tools/startup-error.txt
+/bench/last-run.csv
+*.pdb
+*.log
+Thumbs.db
+.DS_Store
