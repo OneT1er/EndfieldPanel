@@ -4,21 +4,23 @@
 
 **Windows x64 · Rust 服务 v1.1.0 · iPad Pro 11 英寸横屏**
 
+**[下载 Windows x64 免安装包](https://github.com/OneT1er/EndfieldPanel/releases/latest/download/EndfieldPanel-win-x64.zip)**　·　[版本说明与校验值](https://github.com/OneT1er/EndfieldPanel/releases/latest)
+
 ![实时监控首页，包含 CPU、GPU、内存、网络、外设电量和散热读数](docs/images/dashboard.jpg)
 
 两张截图均取自运行中的网页。浏览器视口为 1194 × 834，对应 2021 款 11 英寸 iPad Pro 横屏的 2388 × 1668 像素屏幕。
 
 ## 快速开始
 
-1. 下载并解压仓库，保留整个 [tools](tools/) 目录。里面有现成的 [EndfieldPanel.exe](tools/EndfieldPanel.exe)、启动脚本和网页资源，无需安装 Rust。
-2. 在电脑上执行 `ipconfig`，找到和 iPad 连接到同一局域网的以太网或 Wi-Fi 网卡，记下其 IPv4 地址。
-3. 将 [access.example.txt](tools/access.example.txt) 复制为 `tools/access.txt`。用记事本把示例 IP 改成电脑的实际地址，保留端口和末尾的斜杠，文件中只写一行。
+1. 在 Windows 电脑上解压 [免安装包](https://github.com/OneT1er/EndfieldPanel/releases/latest/download/EndfieldPanel-win-x64.zip)，保留完整的 [tools](tools/) 文件夹。无需安装 Rust。
+2. 双击 `tools/启动监控.cmd`。首次启动时，选择与 iPad 同一局域网的网卡地址。只有一个地址时直接按回车即可。后续启动会沿用保存在 `tools/access.txt` 中的地址。
+3. 在 iPad 的 Safari 中输入窗口里显示的完整地址。右上角显示「实时监控」就已连上。电脑上也可以打开 [本机预览](http://127.0.0.1:8899/)。
 
-   ```text
-   http://192.168.1.100:8899/
-   ```
+**换了网络？** 先双击 `停止监控.cmd`。将 `access.txt` 改名备份，再运行启动脚本重新选择。也可以将 [access.example.txt](tools/access.example.txt) 复制为 `access.txt`，用 `ipconfig` 查到的电脑局域网 IPv4 地址替换示例 IP，保留端口和末尾的斜杠。
 
-4. 双击 `tools/启动监控.cmd`。电脑上先打开 [本机预览](http://127.0.0.1:8899/)，再用 iPad 的 Safari 打开 `access.txt` 中的地址。右上角显示「实时监控」就已连上。
+```text
+http://192.168.1.100:8899/
+```
 
 **只想预览界面？** 直接在电脑浏览器打开 `tools/ui/index.html`，可切换日常、游戏和待机三种模拟负载。实时读数需要通过 HTTP 访问。
 
@@ -86,6 +88,8 @@ Copy-Item .\target\release\endfield-panel.exe .\tools\EndfieldPanel.exe
 
 [HTTP 入口](src/main.rs) · [订阅管理](src/stream.rs) · [采集进程](src/collector.rs) · [Windows 计数器](src/system.rs) · [NVML](src/graphics.rs) · [NVAPI](src/compact.rs) · [网页](tools/ui/index.html)
 
-## 素材说明
+## 致谢与素材说明
 
-这是个人使用的非官方副屏项目。庄方宜、诀及相关角色、美术与宣传画面来自《明日方舟：终末地》及相关素材，权利归各自权利人所有。仓库未授予第三方素材的再分发许可。
+感谢鹰角网络（Hypergryph）提供的《明日方舟：终末地》角色美术与宣传素材，让庄方宜和诀能在副屏上陪伴大家。
+
+本项目为非官方个人作品，与鹰角网络无隶属或赞助关系。角色、美术、标识及相关素材的权利归各自权利人所有。仓库未授予第三方素材的再分发许可。
