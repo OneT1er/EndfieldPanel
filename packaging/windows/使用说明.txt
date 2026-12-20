@@ -1,16 +1,19 @@
-Endfield Panel 1.1.0    Windows x64
+Endfield Panel 1.1.1    Windows x64
 
-1. 先解压整个 tools 文件夹。在可信局域网中，让 iPad 和电脑接入同一路由器。
+1. 将整个压缩包解压到一个新文件夹。在可信局域网中，让 iPad 和电脑接入同一路由器。
 2. 双击「启动监控.cmd」，首次运行按提示选择电脑的局域网地址。
 3. 用 iPad 的 Safari 打开窗口显示的完整地址。之后可随时从 access.txt 查看该地址。
 
 默认使用低 CPU 模式。关闭窗口后服务继续运行，双击「停止监控.cmd」可以退出。
+从 v1.1.0 升级时，先停止旧版，替换原目录中的 EndfieldPanel.exe，再从原目录启动。
+保留原目录里的 access.txt 和 ui 文件夹，已有的登录快捷方式可继续使用。
 换网络时请先停止监控，将 access.txt 改名备份后重新启动。
 手动设置时，把 access.example.txt 复制成 access.txt，替换其中的 IP 即可。
 电脑本机预览可打开 http://127.0.0.1:8899/ 。启动异常时检查 startup-error.txt。
 
 实时显卡读数需要支持的 NVIDIA 驱动。温度和风扇读数依赖适配的 FanControl 传感器，
 外设电量来自本机 EasyBluetooth。未接入时，部分项目可能没有读数。
+本版兼容 FanControl V284 和 V289 的读数格式，修复了升级后转速和温度全为 0 的问题。
 服务使用 HTTP，不设登录验证。请仅在可信局域网内使用，不要将端口映射至公网。
 
 感谢鹰角网络（Hypergryph）提供的《明日方舟：终末地》角色美术与宣传素材。

@@ -1,6 +1,6 @@
 param([switch]$compact,[ValidateRange(1,30)][int]$rounds=3,[ValidateRange(1,600)][int]$seconds=8)
 $ErrorActionPreference='Stop'
-$exe=(Resolve-Path (Join-Path $PSScriptRoot '../tools/EndfieldPanel.exe')).Path
+$exe=(Resolve-Path (Join-Path $PSScriptRoot '../dist/EndfieldPanel/EndfieldPanel.exe')).Path
 $base='http://127.0.0.1:18992/'
 if(Get-Process -Name EndfieldPanel -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }){throw 'This executable is in use. Stop this copy of the panel before benchmarking.'}
 $launchArgs=@('--trial')

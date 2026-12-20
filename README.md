@@ -2,7 +2,7 @@
 
 把横放的 iPad 变成 Windows 电脑的硬件监控副屏。电脑每秒推送一次读数，iPad 用 Safari 打开局域网地址即可。最后一个页面断开后，采集进程退出，显卡监控库随之释放。
 
-**Windows x64 · Rust 服务 v1.1.0 · iPad Pro 11 英寸横屏**
+**Windows x64 · Rust 服务 v1.1.1 · iPad Pro 11 英寸横屏**
 
 **[下载 Windows x64 免安装包](https://github.com/OneT1er/EndfieldPanel/releases/latest/download/EndfieldPanel-win-x64.zip)**　·　[版本说明与校验值](https://github.com/OneT1er/EndfieldPanel/releases/latest)
 
@@ -12,17 +12,19 @@
 
 ## 快速开始
 
-1. 在 Windows 电脑上解压 [免安装包](https://github.com/OneT1er/EndfieldPanel/releases/latest/download/EndfieldPanel-win-x64.zip)，保留完整的 [tools](tools/) 文件夹。无需安装 Rust。
-2. 双击 `tools/启动监控.cmd`。首次启动时，选择与 iPad 同一局域网的网卡地址。只有一个地址时直接按回车即可。后续启动会沿用保存在 `tools/access.txt` 中的地址。
+1. 在 Windows 电脑上将 [免安装包](https://github.com/OneT1er/EndfieldPanel/releases/latest/download/EndfieldPanel-win-x64.zip) 完整解压到一个新文件夹。`EndfieldPanel.exe`、启动脚本和 `ui` 在同一层，无需安装 Rust。
+2. 双击 `启动监控.cmd`。首次启动时，选择与 iPad 同一局域网的网卡地址。只有一个地址时直接按回车即可。后续启动会沿用保存在 `access.txt` 中的地址。
 3. 在 iPad 的 Safari 中输入窗口里显示的完整地址。右上角显示「实时监控」就已连上。电脑上也可以打开 [本机预览](http://127.0.0.1:8899/)。
 
-**换了网络？** 先双击 `停止监控.cmd`。将 `access.txt` 改名备份，再运行启动脚本重新选择。也可以将 [access.example.txt](tools/access.example.txt) 复制为 `access.txt`，用 `ipconfig` 查到的电脑局域网 IPv4 地址替换示例 IP，保留端口和末尾的斜杠。
+**从 v1.1.0 升级**　先在原目录运行 `停止监控.cmd`，用新包中的 `EndfieldPanel.exe` 替换原程序，再从原目录启动。保留原来的 `access.txt` 和 `ui`，已有的登录快捷方式无需修改。
+
+**换了网络？** 先双击 `停止监控.cmd`。将 `access.txt` 改名备份，再运行启动脚本重新选择。也可以将 [access.example.txt](packaging/windows/access.example.txt) 复制为 `access.txt`，用 `ipconfig` 查到的电脑局域网 IPv4 地址替换示例 IP，保留端口和末尾的斜杠。
 
 ```text
 http://192.168.1.100:8899/
 ```
 
-**只想预览界面？** 直接在电脑浏览器打开 `tools/ui/index.html`，可切换日常、游戏和待机三种模拟负载。实时读数需要通过 HTTP 访问。
+**只想预览界面？** 直接在电脑浏览器打开 `ui/index.html`，可切换日常、游戏和待机三种模拟负载。实时读数需要通过 HTTP 访问。
 
 > 仅在可信局域网使用。服务使用 HTTP，无登录验证。它监听本机回环地址和指定的私有 IPv4 地址，允许同子网内最多一个 `/24` 范围的设备查看硬件、磁盘容量及外设信息。请勿把 8899 端口映射到公网。
 
@@ -65,28 +67,29 @@ FanControl 和 EasyBluetooth 需要另行运行。未接入时对应读数可能
 
 ## 排查连接问题
 
-- **电脑也打不开**　检查 `tools/startup-error.txt`、`access.txt` 中的 IP 和端口，以及 `tools/ui` 是否完整。电脑 IP 变更后应更新配置并重启服务。
+- **电脑也打不开**　检查 `startup-error.txt`、`access.txt` 中的 IP 和端口，以及 `ui` 是否完整。电脑 IP 变更后应更新配置并重启服务。
 - **电脑能开，iPad 打不开**　确认 iPad 使用电脑的局域网地址，双方在同一网段，路由器未开启客户端隔离。检查 Windows 防火墙是否允许此程序在专用网络接入。
+- **升级 FanControl 后转速和温度全部变成 0**　v1.1.1 兼容 FanControl V284 和 V289 的两种读数格式。使用旧版时，先停止监控，再替换 `EndfieldPanel.exe` 并启动。保留原来的 `access.txt` 和 `ui`。若只有显卡风扇为 0 RPM，请与 FanControl 中的实际转速对照。
 - **电量或转速缺失**　先确认 EasyBluetooth 或 FanControl 能读到对应设备，再核对接口及传感器编号。
 
 ## 从源码构建
 
-在 Windows x64 上使用支持 Rust 2024 的工具链。已用 Rust 1.100.1 验证。在仓库根目录执行以下 PowerShell 命令，替换程序前先退出这份副屏服务。
+仓库提供 Rust 源码、[网页资源](ui/) 和 [Windows 启动脚本](packaging/windows/)。预编译的 EXE 随 [Release](https://github.com/OneT1er/EndfieldPanel/releases/latest) 分发。使用 Windows x64 和 Rust 1.100.1 验证过的构建步骤如下，在仓库根目录用 PowerShell 执行。
 
 ```powershell
 cargo test --release --locked
 cargo build --release --locked
-Copy-Item .\target\release\endfield-panel.exe .\tools\EndfieldPanel.exe
+.\packaging\package.ps1
 ```
 
-配置好 `tools/access.txt` 后，使用带 NVIDIA 驱动的测试机运行 [休眠复测脚本](bench/sleep-cycle.ps1)。脚本要求这份 EXE 未在运行，通过回环端口 18992 模拟两块屏幕，结束后关闭测试实例并生成 `bench/last-run.csv`。
+打包脚本生成 `dist/EndfieldPanel-win-x64.zip`。将它解压到 `dist/EndfieldPanel`，完成首次启动配置，再停止该实例，即可在带 NVIDIA 驱动的测试机上运行 [休眠复测脚本](bench/sleep-cycle.ps1)。脚本通过回环端口 18992 模拟两块屏幕，结束后关闭测试实例并生成 `bench/last-run.csv`。
 
 ```powershell
 .\bench\sleep-cycle.ps1 -rounds 3
 .\bench\sleep-cycle.ps1 -compact -rounds 1
 ```
 
-[HTTP 入口](src/main.rs) · [订阅管理](src/stream.rs) · [采集进程](src/collector.rs) · [Windows 计数器](src/system.rs) · [NVML](src/graphics.rs) · [NVAPI](src/compact.rs) · [网页](tools/ui/index.html)
+[HTTP 入口](src/main.rs) · [订阅管理](src/stream.rs) · [采集进程](src/collector.rs) · [Windows 计数器](src/system.rs) · [NVML](src/graphics.rs) · [NVAPI](src/compact.rs) · [网页](ui/index.html)
 
 ## 致谢与素材说明
 

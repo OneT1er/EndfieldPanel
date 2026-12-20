@@ -96,23 +96,45 @@ fn field<'a>(data: &mut &'a [u8]) -> Option<(usize, usize, &'a [u8])> {
 }
 fn parse(mut data: &[u8]) -> Option<Readings> {
     let mut out = [None; 10];
+    // V284 used map<string, float>, where a zero can omit the value field.
+    // V289 uses map<string, SensorValue>. Missing optional values are unknown.
+    let mut key_only = [false; 10];
+    let mut wrapped = false;
     while !data.is_empty() {
         let (tag, _, mut row) = field(&mut data)?;
         if tag != 10 {
             continue;
         }
-        let (mut key, mut val) = (&[][..], 0.);
+        let mut key = &[][..];
+        let mut value = None;
+        let mut omitted = true;
         while !row.is_empty() {
             let (t, _, v) = field(&mut row)?;
+            if t != 10 {
+                omitted = false;
+            }
             match t {
                 10 => key = v,
-                21 => val = f32::from_le_bytes(v.try_into().ok()?) as f64,
+                21 => value = Some(v), // field 2, fixed32
+                18 => {
+                    wrapped = true;
+                    let mut sensor = v;
+                    while !sensor.is_empty() {
+                        let (k, _, bytes) = field(&mut sensor)?;
+                        if k == 13 {
+                            value = Some(bytes); // SensorValue.value, fixed32
+                        }
+                    }
+                }
                 _ => {}
             }
         }
         let Some(i) = IDS.iter().position(|s| s.as_bytes() == key) else {
             continue;
         };
+        key_only[i] = omitted;
+        let Some(raw) = value else { continue };
+        let val = f32::from_le_bytes(raw.try_into().ok()?) as f64;
         let valid = match i {
             0 | 9 => (-40.0..=150.).contains(&val),
             1 => (0.0..2000.).contains(&val),
@@ -121,6 +143,13 @@ fn parse(mut data: &[u8]) -> Option<Readings> {
         };
         if valid {
             out[i] = Some(rounded(val, if (3..9).contains(&i) { 1. } else { 10. }))
+        }
+    }
+    if !wrapped {
+        for (reading, implicit_zero) in out.iter_mut().zip(key_only) {
+            if implicit_zero {
+                *reading = Some(0.);
+            }
         }
     }
     Some(out)
@@ -350,6 +379,42 @@ pub fn battery() -> Battery {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn v289_wrapped_readings_preserve_zero_and_absence() {
+        // FanControl V289 sends a SensorValue message containing an optional float.
+        let mut data = Vec::new();
+        for (i, value) in [
+            (0, &[0x0d, 0x02, 0x80, 0x1c, 0x42][..]),
+            (3, &[0x0d, 0xd3, 0x87, 0x89, 0x44]),
+            (4, &[]),
+            (5, &[0x0d, 0x85, 0xce, 0x0d, 0x45]),
+            (6, &[0x0d, 0, 0, 0, 0]),
+            (7, &[0x0d, 0, 0, 0xc0, 0x7f]),
+            (8, &[0x10, 0x01]),
+            (9, &[0x0d, 0, 0, 0x18, 0x42]),
+        ] {
+            let mut row = bytes(1, IDS[i].as_bytes());
+            row.extend(bytes(2, value));
+            data.extend(bytes(1, &row));
+        }
+        data.extend(bytes(1, &bytes(1, IDS[1].as_bytes())));
+        let v = parse(&data).unwrap();
+        assert_eq!(v[0], Some(39.1));
+        assert_eq!(v[1], None);
+        assert_eq!(v[3], Some(1100.));
+        assert_eq!(v[4], None);
+        assert_eq!(v[5], Some(2269.));
+        assert_eq!(v[6], Some(0.));
+        assert_eq!(v[7], None);
+        assert_eq!(v[8], None);
+        assert_eq!(v[9], Some(38.));
+    }
+    #[test]
+    fn truncated_sensor_value_is_not_a_stopped_fan() {
+        let mut row = bytes(1, IDS[3].as_bytes());
+        row.extend(bytes(2, &[0x0d, 1, 2]));
+        assert!(parse(&bytes(1, &row)).is_none());
+    }
     #[test]
     fn zero_rpm_is_distinct_from_missing_and_invalid() {
         let mut data = bytes(1, &bytes(1, IDS[6].as_bytes()));

@@ -1,7 +1,11 @@
 /target/
 /.cargo/
-/tools/access.txt
-/tools/startup-error.txt
+/tools/
+/dist/
+*.exe
+*.zip
+access.txt
+startup-error.txt
 /bench/last-run.csv
 *.pdb
 *.log
