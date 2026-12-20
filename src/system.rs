@@ -119,6 +119,34 @@ fn base_mhz() -> f64 {
 fn time(t: FILETIME) -> u64 {
     (t.dwHighDateTime as u64) << 32 | t.dwLowDateTime as u64
 }
+
+// The Windows energy meter reports package power in milliwatts. Do not sum
+// individual cores or the _Total instance (it can include the same energy).
+fn package_watts(milliwatts: Option<f64>, fan_watts: Option<f64>) -> Option<f64> {
+    milliwatts
+        .map(|mw| mw / 1000.)
+        .filter(|&w| (0.05..2000.).contains(&w))
+        .map(|w| rounded(w, 10.))
+        .or_else(|| fan_watts.filter(|&w| w > 0. && w < 2000.))
+}
+
+// Both counters can exceed 100. PDH_FMT_NOCAP100 is missing from windows-sys.
+const UNCAPPED_DOUBLE: u32 = PDH_FMT_DOUBLE | 0x8000;
+
+fn counter_value(counter: PDH_HCOUNTER) -> Option<f64> {
+    let mut value = PDH_FMT_COUNTERVALUE::default();
+    unsafe {
+        if counter.is_null()
+            || PdhGetFormattedCounterValue(counter, UNCAPPED_DOUBLE, null_mut(), &mut value) != 0
+            || value.CStatus > 1
+        {
+            return None;
+        }
+        let n = value.Anonymous.doubleValue;
+        n.is_finite().then_some(n)
+    }
+}
+
 pub struct Sampler {
     cpu: String,
     gpu: Gpu,
@@ -127,7 +155,10 @@ pub struct Sampler {
     nic: u32,
     mhz: f64,
     query: PDH_HQUERY,
-    counter: PDH_HCOUNTER,
+    performance: PDH_HCOUNTER,
+    package: PDH_HCOUNTER,
+    processors: PDH_HCOUNTER,
+    items: Vec<PDH_FMT_COUNTERVALUE_ITEM_W>,
     volumes: Value,
 }
 impl Sampler {
@@ -139,19 +170,33 @@ impl Sampler {
             net: None,
             nic: index,
             mhz: base_mhz(),
-            counter: null_mut(),
+            performance: null_mut(),
+            package: null_mut(),
+            processors: null_mut(),
+            items: Vec::new(),
             query: null_mut(),
             volumes: Value::Null,
         };
         unsafe {
-            if PdhOpenQueryW(null(), 0, &mut s.query) == 0
-                && PdhAddEnglishCounterW(
-                    s.query,
-                    w!(r"\Processor Information(_Total)\% Processor Performance"),
-                    0,
-                    &mut s.counter,
-                ) == 0
-            {
+            if PdhOpenQueryW(null(), 0, &mut s.query) == 0 {
+                // Register each independently. FanControl's service may only
+                // expose temperatures and fans, and not every CPU has RAPL.
+                for (path, handle) in [
+                    (
+                        w!(r"\Processor Information(_Total)\% Processor Performance"),
+                        &mut s.performance,
+                    ),
+                    (
+                        w!(r"\Energy Meter(RAPL_Package0_PKG)\Power"),
+                        &mut s.package,
+                    ),
+                    (w!(r"\Processor(*)\% Processor Time"), &mut s.processors),
+                ] {
+                    let mut counter = null_mut();
+                    if PdhAddEnglishCounterW(s.query, path, 0, &mut counter) == 0 {
+                        *handle = counter;
+                    }
+                }
                 PdhCollectQueryData(s.query);
             }
         }
@@ -176,19 +221,70 @@ impl Sampler {
         }
         Some(rounded(100. * (total - wait) as f64 / total as f64, 10.))
     }
-    fn frequency(&self) -> Option<f64> {
-        let mut v = PDH_FMT_COUNTERVALUE::default();
-        unsafe {
-            if self.counter.is_null()
-                || PdhCollectQueryData(self.query) != 0
-                || PdhGetFormattedCounterValue(self.counter, 0x8200, null_mut(), &mut v) != 0
-                || v.CStatus > 1
-            {
+    fn busiest_processor(&mut self) -> Option<f64> {
+        if self.processors.is_null() {
+            return None;
+        }
+        // PDH writes the values and their UTF-16 instance names into one
+        // aligned buffer. Reuse it for the lifetime of this sampling session.
+        let mut count = 0;
+        for _ in 0..2 {
+            let mut size = size_of_val(self.items.as_slice()) as u32;
+            let buf = if size > 0 {
+                self.items.as_mut_ptr()
+            } else {
+                null_mut()
+            };
+            let rc = unsafe {
+                PdhGetFormattedCounterArrayW(
+                    self.processors,
+                    PDH_FMT_DOUBLE,
+                    &mut size,
+                    &mut count,
+                    buf,
+                )
+            };
+            if rc == PDH_MORE_DATA && (1..=256 * 1024).contains(&size) {
+                let n = (size as usize).div_ceil(size_of::<PDH_FMT_COUNTERVALUE_ITEM_W>());
+                self.items.resize(n, PDH_FMT_COUNTERVALUE_ITEM_W::default());
+                continue;
+            }
+            if rc != 0 {
                 return None;
             }
-            let ghz = self.mhz * v.Anonymous.doubleValue / 100000.;
-            (ghz > 0. && ghz < 15.).then(|| rounded(ghz, 100.))
+            return self
+                .items
+                .get(..count as usize)?
+                .iter()
+                .filter_map(|item| unsafe {
+                    // Numeric instances only. _Total is an average.
+                    if item.FmtValue.CStatus > 1
+                        || item.szName.is_null()
+                        || !(48..=57).contains(&*item.szName)
+                    {
+                        return None;
+                    }
+                    let value = item.FmtValue.Anonymous.doubleValue;
+                    (0.0..=100.0).contains(&value).then_some(value)
+                })
+                .reduce(f64::max)
+                .map(|n| rounded(n, 10.));
         }
+        None
+    }
+    fn counters(&mut self) -> (Option<f64>, Option<f64>, Option<f64>) {
+        if self.query.is_null() || unsafe { PdhCollectQueryData(self.query) } != 0 {
+            return (None, None, None);
+        }
+        let frequency = counter_value(self.performance).and_then(|performance| {
+            let ghz = self.mhz * performance / 100000.;
+            (ghz > 0. && ghz < 15.).then(|| rounded(ghz, 100.))
+        });
+        (
+            frequency,
+            counter_value(self.package),
+            self.busiest_processor(),
+        )
     }
     fn rates(&mut self) -> Option<(f64, f64)> {
         let mut row = MIB_IF_ROW2 {
@@ -223,10 +319,11 @@ impl Sampler {
             && mem.ullAvailPhys <= mem.ullTotalPhys;
         let rates = self.rates();
         let g = self.gpu.read(fan[9]);
+        let (clock, milliwatts, busiest) = self.counters();
         let frame = json!({
          "cpu":self.cpu(),"gpu":g.load,"ram":ram.then_some(mem.dwMemoryLoad),
-         "cpuTemp":fan[0],"gpuTemp":g.temp,"cpuClock":self.frequency(),"gpuClock":g.clock,
-         "cpuW":fan[1],"gpuW":g.watts,"coreMax":fan[2],"vram":g.used,"videoTotal":g.total,
+         "cpuTemp":fan[0],"gpuTemp":g.temp,"cpuClock":clock,"gpuClock":g.clock,
+         "cpuW":package_watts(milliwatts,fan[1]),"gpuW":g.watts,"coreMax":busiest.or(fan[2]),"vram":g.used,"videoTotal":g.total,
          "fans":&fan[3..9],"disks":self.volumes,"uptime":unsafe{GetTickCount64()}/1000,
          "used":ram.then(||rounded((mem.ullTotalPhys-mem.ullAvailPhys) as f64/GIB,100.)),
          "total":ram.then(||rounded(mem.ullTotalPhys as f64/GIB,100.)),
@@ -246,6 +343,33 @@ impl Drop for Sampler {
             unsafe {
                 PdhCloseQuery(self.query);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn package_meter_works_without_fancontrol_power() {
+        assert_eq!(package_watts(Some(80105.28), None), Some(80.1));
+        assert_eq!(package_watts(Some(107630.), Some(77.)), Some(107.6));
+    }
+
+    #[test]
+    fn missing_or_invalid_meter_uses_only_valid_fancontrol_data() {
+        for bad in [
+            None,
+            Some(0.),
+            Some(-1.),
+            Some(f64::NAN),
+            Some(f64::INFINITY),
+            Some(3e6),
+        ] {
+            assert_eq!(package_watts(bad, Some(42.3)), Some(42.3));
+            assert_eq!(package_watts(bad, None), None);
+            assert_eq!(package_watts(bad, Some(0.)), None);
         }
     }
 }

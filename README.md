@@ -2,7 +2,7 @@
 
 把横放的 iPad 变成 Windows 电脑的硬件监控副屏。电脑每秒推送一次读数，iPad 用 Safari 打开局域网地址即可。最后一个页面断开后，采集进程退出，显卡监控库随之释放。
 
-**Windows x64 · Rust 服务 v1.1.1 · iPad Pro 11 英寸横屏**
+**Windows x64 · Rust 服务 v1.1.2 · iPad Pro 11 英寸横屏**
 
 **[下载 Windows x64 免安装包](https://github.com/OneT1er/EndfieldPanel/releases/latest/download/EndfieldPanel-win-x64.zip)**　·　[版本说明与校验值](https://github.com/OneT1er/EndfieldPanel/releases/latest)
 
@@ -16,7 +16,7 @@
 2. 双击 `启动监控.cmd`。首次启动时，选择与 iPad 同一局域网的网卡地址。只有一个地址时直接按回车即可。后续启动会沿用保存在 `access.txt` 中的地址。
 3. 在 iPad 的 Safari 中输入窗口里显示的完整地址。右上角显示「实时监控」就已连上。电脑上也可以打开 [本机预览](http://127.0.0.1:8899/)。
 
-**从 v1.1.0 升级**　先在原目录运行 `停止监控.cmd`，用新包中的 `EndfieldPanel.exe` 替换原程序，再从原目录启动。保留原来的 `access.txt` 和 `ui`，已有的登录快捷方式无需修改。
+**从 v1.1.0 或 v1.1.1 升级**　先在原目录运行 `停止监控.cmd`，用新包中的 `EndfieldPanel.exe` 替换原程序，再从原目录启动。保留原来的 `access.txt` 和 `ui`，已有的登录快捷方式无需修改。
 
 **换了网络？** 先双击 `停止监控.cmd`。将 `access.txt` 改名备份，再运行启动脚本重新选择。也可以将 [access.example.txt](packaging/windows/access.example.txt) 复制为 `access.txt`，用 `ipconfig` 查到的电脑局域网 IPv4 地址替换示例 IP，保留端口和末尾的斜杠。
 
@@ -42,7 +42,8 @@ http://192.168.1.100:8899/
 | --- | --- | --- |
 | CPU 使用率与频率、内存、网络 | Windows 系统计数器和网卡统计 | 1 秒 |
 | 显卡负载、频率、显存与功耗 | 默认使用 NVIDIA 驱动附带的 NVML | 1 秒 |
-| CPU 温度、功耗、单线程峰值、风扇和水泵 | [FanControl](https://github.com/Rem0o/FanControl.Releases) 本机命名管道 | 约 4 秒 |
+| CPU 封装功耗、单线程峰值 | Windows 的 RAPL 封装计数器和各逻辑处理器使用率，缺项时分别尝试 FanControl | Windows 1 秒，FanControl 约 4 秒 |
+| CPU 温度、风扇和水泵 | [FanControl](https://github.com/Rem0o/FanControl.Releases) 本机命名管道 | 约 4 秒 |
 | 外设电量与充电状态 | 本机 EasyBluetooth 的 `127.0.0.1:18080/api/v1/status` | 10 秒 |
 | 磁盘容量 | Windows 文件系统 | 60 秒 |
 
@@ -61,7 +62,7 @@ FanControl 和 EasyBluetooth 需要另行运行。未接入时对应读数可能
 
 打开网页或壁纸只需一个常驻进程。第一块屏订阅 `/events` 后，服务用同一个 EXE 启动临时采集进程。多个页面共享一份采样。iPad 锁屏或切到后台时网页关闭订阅，最后一条连接断开后，采集进程退出，常驻进程等待下一次连接。还有其他页面开着，或 Wi-Fi 突然断开尚未超时，都会推迟释放。
 
-表中列出 Windows 本机回环测试中所有面板进程的合计私有内存。省内存模式测了一轮，低 CPU 模式测了三轮，每轮先后接入两个页面，再依次断开。在低 CPU 模式下，最后一条连接关闭后约 **1.02–1.78 秒** 确认采集进程退出，剩余进程未加载显卡库。从订阅到首帧 GPU 数据耗时 **192–218 毫秒**。这些时间不含 iPad 恢复网络或 Safari 调度时间。CPU 占用率和网速需要两次采样，通常从第二帧开始显示。
+表中列出 v1.1.1 在 Windows 本机回环测试中所有面板进程的合计私有内存。省内存模式测了一轮，低 CPU 模式测了三轮，每轮先后接入两个页面，再依次断开。在低 CPU 模式下，最后一条连接关闭后约 **1.02–1.78 秒** 确认采集进程退出，剩余进程未加载显卡库。从订阅到首帧 GPU 数据耗时 **192–218 毫秒**。这些时间不含 iPad 恢复网络或 Safari 调度时间。CPU 占用率和网速需要两次采样，通常从第二帧开始显示。
 
 [低 CPU 记录](bench/sleep-lowcpu.csv) · [省内存记录](bench/sleep-compact.csv) · [断开与恢复耗时](bench/sleep-timing.csv)
 
@@ -69,6 +70,7 @@ FanControl 和 EasyBluetooth 需要另行运行。未接入时对应读数可能
 
 - **电脑也打不开**　检查 `startup-error.txt`、`access.txt` 中的 IP 和端口，以及 `ui` 是否完整。电脑 IP 变更后应更新配置并重启服务。
 - **电脑能开，iPad 打不开**　确认 iPad 使用电脑的局域网地址，双方在同一网段，路由器未开启客户端隔离。检查 Windows 防火墙是否允许此程序在专用网络接入。
+- **开机后有温度，CPU 功耗却为空**　FanControl 后台服务可能只提供温度与风扇数据。v1.1.2 优先读取 Windows 的 `RAPL_Package0_PKG`，只显示第一个 CPU 封装的功率。两种来源均不可用时显示横线。可在 PowerShell 中运行 `Get-Counter '\Energy Meter(RAPL_Package0_PKG)\Power' -MaxSamples 3` 核对毫瓦读数。
 - **升级 FanControl 后转速和温度全部变成 0**　v1.1.1 兼容 FanControl V284 和 V289 的两种读数格式。使用旧版时，先停止监控，再替换 `EndfieldPanel.exe` 并启动。保留原来的 `access.txt` 和 `ui`。若只有显卡风扇为 0 RPM，请与 FanControl 中的实际转速对照。
 - **电量或转速缺失**　先确认 EasyBluetooth 或 FanControl 能读到对应设备，再核对接口及传感器编号。
 
@@ -88,6 +90,8 @@ cargo build --release --locked
 .\bench\sleep-cycle.ps1 -rounds 3
 .\bench\sleep-cycle.ps1 -compact -rounds 1
 ```
+
+在有 CPU 封装功率计数器的电脑上，可以加上 `-CheckCpuSensors`。脚本会在每次唤醒预热后检查功耗和单线程峰值，发现缺失或越界会停止并报错。
 
 [HTTP 入口](src/main.rs) · [订阅管理](src/stream.rs) · [采集进程](src/collector.rs) · [Windows 计数器](src/system.rs) · [NVML](src/graphics.rs) · [NVAPI](src/compact.rs) · [网页](ui/index.html)
 

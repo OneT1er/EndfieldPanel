@@ -1,4 +1,4 @@
-param([switch]$compact,[ValidateRange(1,30)][int]$rounds=3,[ValidateRange(1,600)][int]$seconds=8)
+param([switch]$compact,[ValidateRange(1,30)][int]$rounds=3,[ValidateRange(1,600)][int]$seconds=8,[switch]$CheckCpuSensors)
 $ErrorActionPreference='Stop'
 $exe=(Resolve-Path (Join-Path $PSScriptRoot '../dist/EndfieldPanel/EndfieldPanel.exe')).Path
 $base='http://127.0.0.1:18992/'
@@ -50,6 +50,10 @@ function Read-Frame($s) {
 function Test-Frame($x) {
  foreach($k in @('cpu','gpu','vram','videoTotal','ram','rx','tx')){
   if($null -eq $x.$k){throw "No sensor $k"}
+ }
+ if($CheckCpuSensors){
+  if($null -eq $x.cpuW -or $x.cpuW -le 0 -or $x.cpuW -ge 2000){throw 'No valid CPU package power after warm-up'}
+  if($null -eq $x.coreMax -or $x.coreMax -lt 0 -or $x.coreMax -gt 100){throw 'No valid peak logical CPU load after warm-up'}
  }
 }
 function Close-Screen($s){if($s){$s.Reader.Dispose();$s.Client.Dispose()}}
