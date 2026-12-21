@@ -579,6 +579,7 @@ i.code{font:600 .62em var(--num);font-style:normal;letter-spacing:.1em;color:var
 .device .bar{flex:1;height:.8em;border-radius:0;background:transparent;box-shadow:inset 0 0 0 1px #ffffff73;padding:2px 3px;position:relative}
 .device .bar:after{content:"";position:absolute;right:-5px;top:50%;width:3px;height:55%;transform:translateY(-50%);background:#ffffff8c}
 .device .bar span{border-radius:0;background:repeating-linear-gradient(90deg,var(--level) 0 8.4%,transparent 8.4% 10%);background-size:var(--full,100%) 100%;transform:skewX(-22deg);box-shadow:none}
+#deviceList.more{-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent);padding-bottom:1.2em}
 /* alerts banner */
 #alerts{background:#140e08d0;box-shadow:inset 0 0 0 1px var(--amber);padding-left:3em;clip-path:polygon(0 0,calc(100% - .6em) 0,100% .6em,100% 100%,0 100%)}
 #alerts:before{content:"";position:absolute;left:0;top:0;bottom:0;width:2.1em;background:repeating-linear-gradient(-60deg,var(--amber) 0 .32em,transparent .32em .64em)}
@@ -597,13 +598,21 @@ i.code{font:600 .62em var(--num);font-style:normal;letter-spacing:.1em;color:var
 }
 /* landscape layout: gauges left, wallpaper right, readings underneath */
 @media(orientation:landscape){
- main{grid-template-columns:minmax(0,32%) repeat(6,minmax(0,1fr));grid-template-rows:auto min(11.5vh,8.4vw) minmax(0,1fr) min(23vh,16.8vw) min(15vh,11vw)}
+ main{grid-template-columns:minmax(0,32%) repeat(12,minmax(0,1fr));grid-template-rows:auto min(11.5vh,8.4vw) minmax(0,1fr) min(23vh,16.8vw) min(15vh,11vw)}
  .clock{grid-area:2/1/3/2}
  #time{font-size:min(7.4vw,10vh)}
  #hardware{grid-area:3/1/6/2}
  .lower{display:contents}
- .memory{grid-area:4/2/5/4}.network{grid-area:4/4/5/6}.power{grid-area:4/6/5/8}.devices{grid-area:5/5/6/8}
- #cooling{grid-area:5/2/6/5;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 .4em}
+ .memory{grid-area:4/2/5/6}.network{grid-area:4/6/5/9}.devices{grid-area:4/9/5/14}.power{grid-area:5/9/6/14}
+ .power{display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:1.1em;row-gap:.35em!important}
+ .power>.heading{grid-column:1/-1}
+ .power .powerNum{grid-area:2/1}.power .split{grid-area:3/1}.power>.legend:not(:last-child){grid-area:4/1;align-self:start}
+ #powerPlot{grid-area:2/2/4/3;min-height:0}.power>.legend:last-child{grid-area:4/2;align-self:start}
+ .powerNum strong{font-size:calc(1.1 * var(--metric))}
+ .power .legend{font-size:.74em;gap:.6em}
+ .network h2 .ic{display:none}
+ #range{font-size:.86em}
+ #cooling{grid-area:5/2/6/9;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 .4em}
  .coolHead{display:none}
  .coolUnit{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;align-content:center;column-gap:.3em;row-gap:.35em;height:auto;padding:0 .45em;font-size:.84em}
  .coolUnit .reading{display:contents}
@@ -615,8 +624,8 @@ i.code{font:600 .62em var(--num);font-style:normal;letter-spacing:.1em;color:var
  .coolUnit .gauge{grid-area:3/1/4/3;width:100%;margin:0}
  .memory .spark{display:none}
  #sceneNav{grid-area:2/2/4/-1}
- #pets{grid-area:2/2/4/5}
- #alerts{grid-area:3/2/4/8}
+ #pets{grid-area:2/2/4/8}
+ #alerts{grid-area:3/2/4/14}
  .lower>.glass{padding:min(1.7vh,1.2vw) min(1.9vh,1.35vw);gap:.45em;justify-content:flex-start}
  .lower .heading{min-height:1.9em}
  .memNums strong{font-size:var(--metric)}
@@ -626,8 +635,8 @@ i.code{font:600 .62em var(--num);font-style:normal;letter-spacing:.1em;color:var
  .network .plot{flex:1;height:auto}
  .devices{gap:.3em!important}
  .devices .heading{min-height:1.6em}
- #deviceList{height:auto;flex:1;min-height:0;grid-template-rows:none;grid-auto-rows:1.6em;align-content:space-evenly;margin:0}
- .device{grid-template-columns:minmax(0,1fr) 5.2em 2.8em}
+ #deviceList{height:auto;flex:1;min-height:0;grid-template-rows:none;grid-auto-rows:1.62em;align-content:start;margin:0}
+ .device{grid-template-columns:minmax(0,1fr) 5em 2.7em;gap:.55em}
  .devices .devName{font-size:1em}
  .devices .devName .ic{width:1.2em}
  .coolUnit{font-size:.86em;justify-content:flex-start;padding-left:1em;height:66%}
@@ -766,7 +775,7 @@ const resetPeaks=()=>{for(const k in peaks)delete peaks[k]};
 const bar=(id,pct)=>{const w=clamp(Number.isFinite(pct)?pct:0,0,100).toFixed(1)+'%';const e=$(id);if(e&&e.style.width!==w)e.style.width=w};
 const connectedPage=location.protocol==='http:'||location.protocol==='https:';
 let online=false,gear=[],gearState='',source=null,watchdog=0;
-const mockGear=[['mouse','MX Master 3S',86],['keys','Keychron K3',64,true],['audio','WH-1000XM5',32]];
+const mockGear=[['mouse','MX Master 3S',86],['keys','Keychron K3',64,true],['audio','WH-1000XM5',32],['bt','Xbox 无线手柄',41],['audio','AirPods Pro',73],['mouse','G Pro X Superlight',55],['keys','数字小键盘',90,false,true]];
 const fmt=(n,dec=0)=>Number.isFinite(n)?n.toFixed(dec):'—';
 const escaped=t=>String(t).replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function batteries(status='Ready'){
@@ -774,6 +783,7 @@ function batteries(status='Ready'){
  const count=gear.filter(([, , , , ,on])=>on!==false).length;
  const wait=status==='Loading'?'正在读取电量':status!=='Ready'?'电量服务未连接':'暂无已连接设备';
  $('paired').innerHTML=ic('bt')+(status==='Ready'?count+' 台':'—');
+ $('deviceList').classList.toggle('more',gear.length>6);
  $('deviceList').innerHTML=gear.map(([ico,name,value,charge,asleep,on])=>{
  let ok=on!==false&&Number.isFinite(value),low=ok&&value<=20&&!charge;
  const color=!ok?'#899398':charge?'#79efbc':low?'#ff866d':value<40?'#ffca74':'#e8f3c1';
