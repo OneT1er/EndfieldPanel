@@ -6,9 +6,9 @@
 
 **[下载 Windows x64 免安装包](https://github.com/OneT1er/EndfieldPanel/releases/latest/download/EndfieldPanel-win-x64.zip)**　·　[版本说明与校验值](https://github.com/OneT1er/EndfieldPanel/releases/latest)
 
-![实时监控首页，包含 CPU、GPU、内存、网络、外设电量和散热读数](docs/images/dashboard.jpg)
+![v1.1.2 监控首页，包含 CPU、GPU、内存、磁盘、网络、外设电量、散热和功耗读数](docs/images/dashboard.jpg)
 
-两张截图均取自运行中的网页。浏览器视口为 1194 × 834，对应 2021 款 11 英寸 iPad Pro 横屏的 2388 × 1668 像素屏幕。
+两张截图均取自 v1.1.2 的离线演示模式，使用模拟读数。浏览器视口为 1194 × 834，对应 2021 款 11 英寸 iPad Pro 横屏的 2388 × 1668 像素屏幕。
 
 ## 快速开始
 
@@ -16,7 +16,7 @@
 2. 双击 `启动监控.cmd`。首次启动时，选择与 iPad 同一局域网的网卡地址。只有一个地址时直接按回车即可。后续启动会沿用保存在 `access.txt` 中的地址。
 3. 在 iPad 的 Safari 中输入窗口里显示的完整地址。右上角显示「实时监控」就已连上。电脑上也可以打开 [本机预览](http://127.0.0.1:8899/)。
 
-**从 v1.1.0 或 v1.1.1 升级**　先在原目录运行 `停止监控.cmd`，用新包中的 `EndfieldPanel.exe` 替换原程序，再从原目录启动。保留原来的 `access.txt` 和 `ui`，已有的登录快捷方式无需修改。
+**从 v1.1.0 或 v1.1.1 升级**　先在原目录运行 `停止监控.cmd`，备份自己改过的网页或壁纸。将新包完整解压到原目录并覆盖同名文件，包括 `EndfieldPanel.exe`、`ui` 和字体协议。保留原来的 `access.txt` 和登录快捷方式。双击 `启动监控.cmd`，在 iPad 上刷新一次页面即可加载新版界面。
 
 **换了网络？** 先双击 `停止监控.cmd`。将 `access.txt` 改名备份，再运行启动脚本重新选择。也可以将 [access.example.txt](packaging/windows/access.example.txt) 复制为 `access.txt`，用 `ipconfig` 查到的电脑局域网 IPv4 地址替换示例 IP，保留端口和末尾的斜杠。
 
@@ -30,12 +30,13 @@ http://192.168.1.100:8899/
 
 ## 看数据与换壁纸
 
-- **性能**　CPU、GPU 卡片显示 60 秒曲线、温度、频率、功耗及本次连接以来的峰值，温度或占用过高时卡片转为橙色。整机功耗卡片为 CPU 与 GPU 功耗之和。点 CPU、GPU 或内存卡片查看详情。网络曲线可切换最近 30、60、120 秒，黄色表示下载，蓝色表示上传。
+- **性能**　CPU、GPU 卡片显示 60 秒曲线、温度、频率、功耗及本次连接以来的峰值，温度或占用过高时卡片转为橙色。点 CPU、GPU 或内存卡片查看详情。网络曲线可切换最近 30、60、120 秒，黄色表示下载，蓝色表示上传。
+- **功耗**　「整机功耗」只合计 CPU 与 GPU 的功耗，不含主板、内存等其他用电。任一读数缺失时，合计显示横线，这一帧也不参与峰值和最近 60 秒均值的计算。
 - **散热与磁盘**　各盘占用显示在「内存 · 存储」卡片中，超过 80% 标为橙色。点散热卡片查看 CPU 风扇、机箱风扇、水泵和三路显卡风扇，以及各盘可用容量。首页取三路显卡风扇中的最高转速，0 RPM 时图标停转。服务只读转速，不控制风扇。
 - **壁纸与桌宠**　右上角可切换庄方宜、诀、双人、Q 版和动态背景。两位桌宠可以拖动，平时轻点庄方宜查看 CPU，轻点诀查看 GPU。高负载或低电量会触发不同的提醒。
 - **字体**　界面使用 HarmonyOS Sans SC 的 Medium 与 Bold 两个字重（`ui/` 下的原版 TTF，合计约 16 MB）。iPad 首次打开时下载一次，之后缓存 7 天；字体文件缺失时自动回退到系统字体。
 
-![散热与磁盘详情，显示六路转速、三个盘符和系统运行时间](docs/images/cooling.jpg)
+![散热与磁盘详情，显示六路转速、两个盘符和系统运行时间](docs/images/cooling.jpg)
 
 ## 采集来源
 
@@ -72,7 +73,7 @@ FanControl 和 EasyBluetooth 需要另行运行。未接入时对应读数可能
 - **电脑也打不开**　检查 `startup-error.txt`、`access.txt` 中的 IP 和端口，以及 `ui` 是否完整。电脑 IP 变更后应更新配置并重启服务。
 - **电脑能开，iPad 打不开**　确认 iPad 使用电脑的局域网地址，双方在同一网段，路由器未开启客户端隔离。检查 Windows 防火墙是否允许此程序在专用网络接入。
 - **开机后有温度，CPU 功耗却为空**　FanControl 后台服务可能只提供温度与风扇数据。v1.1.2 优先读取 Windows 的 `RAPL_Package0_PKG`，只显示第一个 CPU 封装的功率。两种来源均不可用时显示横线。可在 PowerShell 中运行 `Get-Counter '\Energy Meter(RAPL_Package0_PKG)\Power' -MaxSamples 3` 核对毫瓦读数。
-- **升级 FanControl 后转速和温度全部变成 0**　v1.1.1 兼容 FanControl V284 和 V289 的两种读数格式。使用旧版时，先停止监控，再替换 `EndfieldPanel.exe` 并启动。保留原来的 `access.txt` 和 `ui`。若只有显卡风扇为 0 RPM，请与 FanControl 中的实际转速对照。
+- **升级 FanControl 后转速和温度全部变成 0**　从 v1.1.1 起兼容 FanControl V284 和 V289 的两种读数格式。旧版用户可按上面的升级步骤更新程序和网页。若只有显卡风扇为 0 RPM，请与 FanControl 中的实际转速对照。
 - **电量或转速缺失**　先确认 EasyBluetooth 或 FanControl 能读到对应设备，再核对接口及传感器编号。
 
 ## 从源码构建

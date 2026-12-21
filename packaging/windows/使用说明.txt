@@ -5,8 +5,9 @@ Endfield Panel 1.1.2    Windows x64
 3. 用 iPad 的 Safari 打开窗口显示的完整地址。之后可随时从 access.txt 查看该地址。
 
 默认使用低 CPU 模式。关闭窗口后服务继续运行，双击「停止监控.cmd」可以退出。
-从 v1.1.0 或 v1.1.1 升级时，先停止旧版，替换原目录中的 EndfieldPanel.exe，再从原目录启动。
-保留原目录里的 access.txt 和 ui 文件夹，已有的登录快捷方式可继续使用。
+升级时，先运行原目录中的「停止监控.cmd」，备份自定义的网页和壁纸。将新版完整解压到原目录，
+覆盖同名文件，包含 EndfieldPanel.exe、ui 和字体协议。保留 access.txt，已有的登录快捷方式可继续使用。
+双击「启动监控.cmd」，在 iPad 上刷新一次页面即可加载新版界面。
 换网络时请先停止监控，将 access.txt 改名备份后重新启动。
 手动设置时，把 access.example.txt 复制成 access.txt，替换其中的 IP 即可。
 电脑本机预览可打开 http://127.0.0.1:8899/ 。启动异常时检查 startup-error.txt。
@@ -15,9 +16,11 @@ Endfield Panel 1.1.2    Windows x64
 外设电量来自本机 EasyBluetooth。未接入时，部分项目可能没有读数。
 CPU 封装功耗和单线程峰值优先读取 Windows 计数器，缺项时再尝试 FanControl。
 本版兼容 FanControl V284 和 V289 的读数格式。两种来源都不提供数据时显示横线。
+功耗卡片只统计 CPU 和 GPU 的功耗之和，任一缺失时暂停统计。
 服务使用 HTTP，不设登录验证。请仅在可信局域网内使用，不要将端口映射至公网。
 
 感谢鹰角网络（Hypergryph）提供的《明日方舟：终末地》角色美术与宣传素材。
 本项目为非官方个人作品，相关素材的权利归各自权利人所有。
+界面使用 HarmonyOS Sans 字体（© 2021 Huawei Device Co., Ltd.）。协议见 LICENSE_HarmonyOS_Sans.txt。
 
 说明与更新    https://github.com/OneT1er/EndfieldPanel
