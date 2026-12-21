@@ -21,7 +21,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 use windows_sys::Win32::{Foundation::*, System::Threading::*};
-const ASSETS: &str = "index.html duo.webp summer.webp q0.webp q1.webp jue-classic.webp z-low.webp a-low.webp z-load.webp a-load.webp zhuang.webp arcane.webp polar.webp sunrise.webp cut-a.webp cut-z.webp pv0.webp pv1.webp pv2.webp pv3.webp pv4.webp pv5.webp";
+const ASSETS: &str = "index.html duo.webp summer.webp q0.webp q1.webp jue-classic.webp z-low.webp a-low.webp z-load.webp a-load.webp zhuang.webp arcane.webp polar.webp sunrise.webp cut-a.webp cut-z.webp pv0.webp pv1.webp pv2.webp pv3.webp pv4.webp pv5.webp HarmonyOS_Sans_SC_Medium.ttf HarmonyOS_Sans_SC_Bold.ttf";
 const COMMON: &str = "Connection: close\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nCross-Origin-Resource-Policy: same-origin\r\nX-Frame-Options: DENY\r\n";
 fn main() {
     // Private child mode has no listener, startup registration or stop event.
@@ -87,7 +87,10 @@ fn run(root: &Path, trial: bool) -> io::Result<()> {
     let (index, mask) = system::adapter(ip).ok_or(io::ErrorKind::AddrNotAvailable)?;
     let ui = root.join("ui");
     for file in ASSETS.split_ascii_whitespace() {
-        fs::metadata(ui.join(file))?;
+        // Browsers can fall back to a system font when the optional TTFs are absent.
+        if !file.ends_with(".ttf") {
+            fs::metadata(ui.join(file))?;
+        }
     }
     let port = if trial { 18992 } else { 8899 };
     let mut listeners = vec![(TcpListener::bind((Ipv4Addr::LOCALHOST, port))?, u32::MAX)];
@@ -260,7 +263,10 @@ impl Panel {
         if !ASSETS.split_ascii_whitespace().any(|s| s == file) {
             return reply(&mut c, "404 Not Found", "Content-Length: 0\r\n");
         }
-        let mut source = fs::File::open(self.ui.join(file))?;
+        // A missing asset (e.g. a font removed from ui/) answers 404 so the page falls back.
+        let Ok(mut source) = fs::File::open(self.ui.join(file)) else {
+            return reply(&mut c, "404 Not Found", "Content-Length: 0\r\n");
+        };
         let meta = source.metadata()?;
         let stamp = meta
             .modified()?
@@ -273,6 +279,8 @@ impl Panel {
         }
         let (mime, cache) = if file == "index.html" {
             ("text/html; charset=utf-8", "no-cache")
+        } else if file.ends_with(".ttf") {
+            ("font/ttf", "max-age=604800")
         } else {
             ("image/webp", "max-age=86400")
         };
