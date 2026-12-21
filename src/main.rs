@@ -21,7 +21,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 use windows_sys::Win32::{Foundation::*, System::Threading::*};
-const ASSETS: &str = "index.html duo.webp summer.webp q0.webp q1.webp jue-classic.webp z-low.webp a-low.webp z-load.webp a-load.webp zhuang.webp arcane.webp polar.webp sunrise.webp cut-a.webp cut-z.webp pv0.webp pv1.webp pv2.webp pv3.webp pv4.webp pv5.webp HarmonyOS_Sans_SC.woff2";
+const ASSETS: &str = "index.html duo.webp summer.webp q0.webp q1.webp jue-classic.webp z-low.webp a-low.webp z-load.webp a-load.webp zhuang.webp arcane.webp polar.webp sunrise.webp cut-a.webp cut-z.webp pv0.webp pv1.webp pv2.webp pv3.webp pv4.webp pv5.webp HarmonyOS_Sans_SC_Medium.ttf HarmonyOS_Sans_SC_Bold.ttf";
 const COMMON: &str = "Connection: close\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nCross-Origin-Resource-Policy: same-origin\r\nX-Frame-Options: DENY\r\n";
 fn main() {
     // Private child mode has no listener, startup registration or stop event.
@@ -260,7 +260,7 @@ impl Panel {
         if !ASSETS.split_ascii_whitespace().any(|s| s == file) {
             return reply(&mut c, "404 Not Found", "Content-Length: 0\r\n");
         }
-        // Optional assets such as the HarmonyOS Sans font may be absent; answer 404 so the page falls back.
+        // A missing asset (e.g. a font removed from ui/) answers 404 so the page falls back.
         let Ok(mut source) = fs::File::open(self.ui.join(file)) else {
             return reply(&mut c, "404 Not Found", "Content-Length: 0\r\n");
         };
@@ -276,8 +276,8 @@ impl Panel {
         }
         let (mime, cache) = if file == "index.html" {
             ("text/html; charset=utf-8", "no-cache")
-        } else if file.ends_with(".woff2") {
-            ("font/woff2", "max-age=604800")
+        } else if file.ends_with(".ttf") {
+            ("font/ttf", "max-age=604800")
         } else {
             ("image/webp", "max-age=86400")
         };

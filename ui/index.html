@@ -493,7 +493,8 @@ body[data-wall=pv5] #scenery{background-position:0% top}
 @keyframes quickBlink{0%,24%,53%,100%{opacity:0}18%,47%{opacity:1}}
 
 /* ===== Endfield liquid-glass redesign ===== */
-@font-face{font-family:"HarmonyOS Sans SC";src:local("HarmonyOS Sans SC"),local("HarmonyOS_Sans_SC_Medium"),url(HarmonyOS_Sans_SC.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"HarmonyOS Sans SC";src:local("HarmonyOS Sans SC Medium"),local("HarmonyOS_Sans_SC_Medium"),url(HarmonyOS_Sans_SC_Medium.ttf) format("truetype");font-weight:100 599;font-display:swap}
+@font-face{font-family:"HarmonyOS Sans SC";src:local("HarmonyOS Sans SC Bold"),local("HarmonyOS_Sans_SC_Bold"),url(HarmonyOS_Sans_SC_Bold.ttf) format("truetype");font-weight:600 900;font-display:swap}
 .glass,nav button,#sceneNav,#alerts,dialog{border:0;border-radius:0}
 .glass{background:linear-gradient(160deg,#ffffff33 0%,#ffffff0f 34%,#ffffff05 64%,#ffffff17 100%),#0c1016a0;
  -webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7);
@@ -1141,13 +1142,14 @@ document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{
  show(topics[k][0]+' · 最近 60 秒',`<p>${escaped(topics[k][2])}　/　${connectedPage?"实时":"模拟"}占用率</p><div id="inspect" class="detailChart"></div><div id="summary"></div><div id="sensorExtra"></div>`);
  activeDetail=k;setupPlot('inspect',[topics[k][3]],true);renderDetail();renderExtras(feed.at(-1)||{});
 });
+const fontNote='<p>界面字体使用 HarmonyOS Sans（© 2021 Huawei Device Co., Ltd.），依《HarmonyOS Sans 字体许可协议》随软件分发，协议全文见 LICENSE_HarmonyOS_Sans.txt。</p>';
 const choice=(n,t,selected,key,desc='')=>`<button class="choice" aria-pressed="${selected}" data-${key}="${n}">${t}<span>${desc}</span></button>`;
 $('demo').onclick=()=>{
  if(connectedPage){
-   show('监控状态','<p>'+(online?'已连接电脑，每秒更新性能数据。外设电量约每 10 秒更新一次。':'等待电脑重新连接。')+'</p>'+feedbackControls()+choice(0,'重新连接',false,'retry','刷新传感器连接'));
+   show('监控状态','<p>'+(online?'已连接电脑，每秒更新性能数据。外设电量约每 10 秒更新一次。':'等待电脑重新连接。')+'</p>'+feedbackControls()+choice(0,'重新连接',false,'retry','刷新传感器连接')+fontNote);
    bindFeedback();dialog.querySelector('[data-retry]').onclick=()=>{hide();subscribe()};return
  }
- show('模拟负载',modes.map(([name,desc],i)=>choice(i,name,mode===i,'mode',desc)).join('')+choice(0,freeze?'继续更新':'暂停更新',freeze,'freeze','时钟保持运行')+'<p>当前为离线演示。硬件、网速和外设电量均为模拟数据。</p>'+feedbackControls());bindFeedback();
+ show('模拟负载',modes.map(([name,desc],i)=>choice(i,name,mode===i,'mode',desc)).join('')+choice(0,freeze?'继续更新':'暂停更新',freeze,'freeze','时钟保持运行')+'<p>当前为离线演示。硬件、网速和外设电量均为模拟数据。</p>'+feedbackControls()+fontNote);bindFeedback();
  dialog.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{setMode(+b.dataset.mode);hide()});
  dialog.querySelector('[data-freeze]').onclick=()=>{freeze=!freeze;ui('demoText',freeze?'模拟 · 暂停':'模拟 · '+modes[mode][0]);hide()};
 };

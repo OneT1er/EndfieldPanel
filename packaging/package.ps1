@@ -19,10 +19,11 @@ foreach ($name in @('启动监控.cmd', '停止监控.cmd', '切换至低CPU模�
 foreach ($image in Get-ChildItem -LiteralPath (Join-Path $root 'ui') -File -Filter '*.webp' | Sort-Object Name) {
     $files["ui/$($image.Name)"] = $image.FullName
 }
-# Optional HarmonyOS Sans subset; ship it only when it has been added to ui/.
-foreach ($font in Get-ChildItem -LiteralPath (Join-Path $root 'ui') -File -Filter '*.woff2' | Sort-Object Name) {
+# HarmonyOS Sans ships unmodified, together with its license agreement.
+foreach ($font in Get-ChildItem -LiteralPath (Join-Path $root 'ui') -File -Filter '*.ttf' | Sort-Object Name) {
     $files["ui/$($font.Name)"] = $font.FullName
 }
+$files['LICENSE_HarmonyOS_Sans.txt'] = Join-Path $root 'LICENSE_HarmonyOS_Sans.txt'
 
 [void][IO.Directory]::CreateDirectory($dist)
 $temp = Join-Path $dist ([IO.Path]::GetRandomFileName())

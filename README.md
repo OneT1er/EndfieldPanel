@@ -33,7 +33,7 @@ http://192.168.1.100:8899/
 - **性能**　CPU、GPU 卡片显示 60 秒曲线、温度、频率、功耗及本次连接以来的峰值，温度或占用过高时卡片转为橙色。整机功耗卡片为 CPU 与 GPU 功耗之和。点 CPU、GPU 或内存卡片查看详情。网络曲线可切换最近 30、60、120 秒，黄色表示下载，蓝色表示上传。
 - **散热与磁盘**　各盘占用显示在「内存 · 存储」卡片中，超过 80% 标为橙色。点散热卡片查看 CPU 风扇、机箱风扇、水泵和三路显卡风扇，以及各盘可用容量。首页取三路显卡风扇中的最高转速，0 RPM 时图标停转。服务只读转速，不控制风扇。
 - **壁纸与桌宠**　右上角可切换庄方宜、诀、双人、Q 版和动态背景。两位桌宠可以拖动，平时轻点庄方宜查看 CPU，轻点诀查看 GPU。高负载或低电量会触发不同的提醒。
-- **字体**　界面优先使用 HarmonyOS Sans SC。电脑或 iPad 已安装时直接调用；也可以把子集化后的字体保存为 `ui/HarmonyOS_Sans_SC.woff2`，服务会以 `font/woff2` 提供并缓存 7 天。文件不存在时自动回退到系统字体。
+- **字体**　界面使用 HarmonyOS Sans SC 的 Medium 与 Bold 两个字重（`ui/` 下的原版 TTF，合计约 16 MB）。iPad 首次打开时下载一次，之后缓存 7 天；字体文件缺失时自动回退到系统字体。
 
 ![散热与磁盘详情，显示六路转速、三个盘符和系统运行时间](docs/images/cooling.jpg)
 
@@ -97,3 +97,7 @@ cargo build --release --locked
 感谢鹰角网络（Hypergryph）提供的《明日方舟：终末地》角色美术与宣传素材，让庄方宜和诀能在副屏上陪伴大家。
 
 本项目为非官方个人作品，与鹰角网络无隶属或赞助关系。角色、美术、标识及相关素材的权利归各自权利人所有。仓库未授予第三方素材的再分发许可。
+
+## 字体声明
+
+本软件界面使用 HarmonyOS Sans 字体（© 2021 Huawei Device Co., Ltd.）。`ui/HarmonyOS_Sans_SC_Medium.ttf` 与 `ui/HarmonyOS_Sans_SC_Bold.ttf` 为未经修改的原版文件，取自 [OpenHarmony resources](https://github.com/openharmony/resources)，依《HarmonyOS Sans 字体许可协议》随软件分发，协议全文见 [LICENSE_HarmonyOS_Sans.txt](LICENSE_HarmonyOS_Sans.txt)。字体不单独分发，也不得修改后再分发。
