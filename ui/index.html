@@ -852,7 +852,7 @@ function preview(which){
 function render(){
  const x=feed.at(-1)||{};
  for(const k of ['cpu','gpu','ram']){
-  const vals=trend(k,30),pad=k==='ram'?1.4:5;
+  const vals=trend(k,k==='ram'?30:60),pad=k==='ram'?1.4:5;
   plot(k+'Line',[vals],k==='ram'?Math.min(...vals)-pad:0,k==='ram'?Math.max(...vals)+pad:100);
   if(k==='ram')continue;
   const t=x[k+'Temp'],c=x[k+'Clock'],hot=t>=(k==='cpu'?85:83),busy=x[k]>=90;
@@ -974,6 +974,9 @@ function demoExtras(x){
  return {...x,cpuW:34+(x.cpu||0)*.73,gpuW:30+(x.gpu||0)*2.3,vram:2+(x.gpu||0)*.091,videoTotal:16,coreMax:Math.min((x.cpu||0)+18,100),fans:[rpm,rpm-122,2226,g,g,g],uptime:9500+step,disks:[{drive:'C',total:953.9,free:375.2},{drive:'D',total:1863,free:563}]};
 }
 const infoRow=(name,v)=>`<div class="sensorLine"><span>${escaped(name)}</span><b>${escaped(v)}</b></div>`;
+function combinedWatts({cpuW,gpuW}){
+ return Number.isFinite(cpuW)&&Number.isFinite(gpuW)?cpuW+gpuW:null;
+}
 function renderExtras(sample){
  const x=connectedPage?sample:demoExtras(sample);
  for(const k of ['cpu','gpu']){
@@ -982,8 +985,11 @@ function renderExtras(sample){
  ui('cpuExtra',fmt(x.coreMax));bar('cpuExtraBar',x.coreMax);ui('cpuExtraPeak','最忙线程');
  ui('gpuExtra',fmt(x.vram,1)+' / '+fmt(x.videoTotal)+' GB · '+fmt(100*x.vram/x.videoTotal)+'%');bar('vramBar',100*x.vram/x.videoTotal);
  ui('vramFree',Number.isFinite(x.vram)&&Number.isFinite(x.videoTotal)?'可用 '+fmt(x.videoTotal-x.vram,1)+' GB':'—');
- const sys=x.cpuW+x.gpuW;ui('sysPower',fmt(sys));bar('cpuShare',100*x.cpuW/sys);ui('cpuShareW',fmt(x.cpuW)+' W');ui('gpuShareW',fmt(x.gpuW)+' W');
- const watts=feed.slice(-60).map(s=>{const e=connectedPage?s:demoExtras(s);return e.cpuW+e.gpuW}).filter(Number.isFinite);
+ const sys=combinedWatts(x);ui('sysPower',fmt(sys));
+ $('cpuShare').parentElement.style.visibility=sys>0?'visible':'hidden';
+ if(sys>0)bar('cpuShare',100*x.cpuW/sys);
+ ui('cpuShareW',fmt(x.cpuW)+' W');ui('gpuShareW',fmt(x.gpuW)+' W');
+ const watts=feed.slice(-60).map(s=>combinedWatts(connectedPage?s:demoExtras(s))).filter(Number.isFinite);
  plot('powerPlot',[watts],0,Math.max(100,...watts)*1.1);
  ui('powerPeak',fmt(peak('sys',sys))+' W');ui('powerAvg',watts.length?fmt(watts.reduce((a,b)=>a+b,0)/watts.length)+' W':'—');
  const f=x.fans||[],g=f.slice(3).filter(Number.isFinite);

@@ -87,7 +87,10 @@ fn run(root: &Path, trial: bool) -> io::Result<()> {
     let (index, mask) = system::adapter(ip).ok_or(io::ErrorKind::AddrNotAvailable)?;
     let ui = root.join("ui");
     for file in ASSETS.split_ascii_whitespace() {
-        fs::metadata(ui.join(file))?;
+        // Browsers can fall back to a system font when the optional TTFs are absent.
+        if !file.ends_with(".ttf") {
+            fs::metadata(ui.join(file))?;
+        }
     }
     let port = if trial { 18992 } else { 8899 };
     let mut listeners = vec![(TcpListener::bind((Ipv4Addr::LOCALHOST, port))?, u32::MAX)];
