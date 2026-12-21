@@ -652,6 +652,7 @@ i.code{font:600 .62em var(--num);font-style:normal;letter-spacing:.1em;color:var
   <symbol id="ram" viewBox="0 0 26 24"><path d="M22.5 5.5h-19Q2 5.5 2 7v3a1.5 1.5 0 0 1 0 3v4.5h22V13a1.5 1.5 0 0 1 0-3V7q0-1.5-1.5-1.5ZM2 15h22M7.1 9v2.5M11 9v2.5M15 9v2.5M19 9v2.5M6 18v1M10 18v1M16 18v1M20 18v1"/></symbol>
   <symbol id="signal" viewBox="0 0 24 24"><path d="M2 8a15.4 15.4 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 16a4.7 4.7 0 0 1 6 0"/><circle cx="12" cy="19.3" r="1.35" stroke="none" fill="currentColor"/></symbol>
   <symbol id="batt" viewBox="0 0 26 24"><rect x="1.8" y="6" width="19.8" height="12" rx="3"/><path d="M24.4 10v4"/><rect x="4.5" y="8.7" width="11.5" height="6.6" rx="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="dev" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="5"/><path d="M8 10v4M6 12h4M15.5 11h.01M17.5 13h.01"/></symbol>
   <symbol id="bt" viewBox="0 0 24 24"><path d="m5.5 6 13 11-6.5 5V2l6.5 5-13 11"/></symbol>
   <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>
   <symbol id="up" viewBox="0 0 24 24"><path d="M12 21V4m-7 7 7-7 7 7"/></symbol>
@@ -726,7 +727,7 @@ i.code{font:600 .62em var(--num);font-style:normal;letter-spacing:.1em;color:var
    <div class="legend"><span>峰值 <b id="powerPeak">—</b></span><span>均值 <b id="powerAvg">—</b></span></div>
   </article>
   <article class="glass devices">
-   <div class="heading"><h2><svg class="ic"><use href="#batt"/></svg>设备电量</h2><div class="paired" id="paired"><svg class="ic"><use href="#bt"/></svg>3 台</div></div>
+   <div class="heading"><h2><svg class="ic"><use href="#batt"/></svg>设备电量</h2><div class="paired" id="paired">3 台</div></div>
    <div id="deviceList"></div>
   </article>
  </section>
@@ -775,14 +776,14 @@ const resetPeaks=()=>{for(const k in peaks)delete peaks[k]};
 const bar=(id,pct)=>{const w=clamp(Number.isFinite(pct)?pct:0,0,100).toFixed(1)+'%';const e=$(id);if(e&&e.style.width!==w)e.style.width=w};
 const connectedPage=location.protocol==='http:'||location.protocol==='https:';
 let online=false,gear=[],gearState='',source=null,watchdog=0;
-const mockGear=[['mouse','MX Master 3S',86],['keys','Keychron K3',64,true],['audio','WH-1000XM5',32],['bt','Xbox 无线手柄',41],['audio','AirPods Pro',73],['mouse','G Pro X Superlight',55],['keys','数字小键盘',90,false,true]];
+const mockGear=[['mouse','MX Master 3S',86],['keys','Keychron K3',64,true],['audio','WH-1000XM5',32],['dev','Xbox 无线手柄',41],['audio','AirPods Pro',73],['mouse','G Pro X Superlight',55],['keys','数字小键盘',90,false,true]];
 const fmt=(n,dec=0)=>Number.isFinite(n)?n.toFixed(dec):'—';
 const escaped=t=>String(t).replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function batteries(status='Ready'){
  const state=status+JSON.stringify(gear);if(state===gearState)return;gearState=state;
  const count=gear.filter(([, , , , ,on])=>on!==false).length;
  const wait=status==='Loading'?'正在读取电量':status!=='Ready'?'电量服务未连接':'暂无已连接设备';
- $('paired').innerHTML=ic('bt')+(status==='Ready'?count+' 台':'—');
+ ui('paired',status==='Ready'?count+' 台':'—');
  $('deviceList').classList.toggle('more',gear.length>6);
  $('deviceList').innerHTML=gear.map(([ico,name,value,charge,asleep,on])=>{
  let ok=on!==false&&Number.isFinite(value),low=ok&&value<=20&&!charge;
@@ -891,7 +892,7 @@ function subscribe(){
   const x=JSON.parse(e.data);
   timeout();online=true;ui('demoText','实时监控');$('demo').classList.remove('offline');
   topics.cpu[2]=x.cpuName||'CPU';topics.gpu[2]=x.gpuName||'GPU';topics.ram[2]=fmt(x.total,1)+' GB · 物理内存';
-  gear=x.devices.map(d=>[/mouse/i.test(d.type)?'mouse':/key/i.test(d.type)?'keys':/head|audio|ear/i.test(d.type)?'audio':'bt',d.name,d.level,d.charging,d.sleeping,d.online]);
+  gear=x.devices.map(d=>[/mouse/i.test(d.type)?'mouse':/key/i.test(d.type)?'keys':/head|audio|ear/i.test(d.type)?'audio':'dev',d.name,d.level,d.charging,d.sleeping,d.online]);
   gear.sort((a,b)=>(a[5]?a[2]??101:102)-(b[5]?b[2]??101:102));
   feed.push(x);if(feed.length>120)feed.shift();
   batteries(x.battery);render();evaluateStatus(x,gear);
